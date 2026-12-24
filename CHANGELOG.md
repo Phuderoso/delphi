@@ -1,6 +1,92 @@
 # CHANGELOG
 
 
+## v0.2.5 (2026-12-20)
+
+### Bug Fixes
+
+- Divide firing counts by the run's token count, not a fixed 10M
+  ([`760ca75`](https://github.com/EleutherAI/delphi/commit/760ca756a550a9ec6e4760c36c06b77f5d49e5cd))
+
+plot_firing_vs_f1 got num_tokens=10_000_000 regardless of the run, so firing rates were off by
+  n_tokens / 10M for any run that changed cache_cfg.n_tokens. Read n_tokens from run_config.json
+  (falling back to the CacheConfig default).
+
+- Draw one ROC curve per scorer
+  ([`ee38a98`](https://github.com/EleutherAI/delphi/commit/ee38a989895ee3d99400a928ede55198411994d8))
+
+plot_roc_curve pooled the examples of every scorer into one curve. Scorers' probabilities are on
+  different scales, so the pooled AUC in the legend matched none of the per-scorer AUCs printed in
+  the summary. Draw one curve per scorer in the same figure, labelled with the AUC from compute_auc.
+
+- Plot the accuracy distribution over latents
+  ([`5cffd6c`](https://github.com/EleutherAI/delphi/commit/5cffd6c680112be6c02a5943cba107d1fbffa32c))
+
+plot_accuracy_hist was given the summary table, which has one row per scorer, so each "Accuracy
+  distribution" histogram held a single value. Pass it the class-balanced accuracy of each latent
+  instead, skipping latents without any parsed prediction.
+
+- Skip tabs inside tokens when reading logprob simulator predictions
+  ([`12a7654`](https://github.com/EleutherAI/delphi/commit/12a7654f40120d8d976ba6d8c76e12c0de69ab4a))
+
+The logprob parser treated every tab after the assistant start as a delimiter, so a token that
+  contains a tab added an extra prediction and shifted every later one. Only count a tab when the
+  next prompt token is "unknown", as the automated-interpretability parser does.
+
+Fixes #208
+
+
+## v0.2.4 (2026-12-19)
+
+### Bug Fixes
+
+- Report no AUC when a score type has only one class
+  ([`aef9d7f`](https://github.com/EleutherAI/delphi/commit/aef9d7ff9a8ef889d8edeb6b954f40d3e1bb64e0))
+
+compute_auc and plot_roc_curve only checked that some probabilities were present. When every example
+  with a probability is activating (for example n_non_activating=0, or every non-activating example
+  failed to parse), ROC AUC is undefined: scikit-learn >= 1.6 returns NaN, so the summary printed
+  "AUC: nan" and a NaN ROC curve was plotted, and older versions raised a ValueError from
+  log_results.
+
+Both now require both classes among the rows with a probability. The summary says why AUC is missing
+  instead of "Logits not available."
+
+
+## v0.2.3 (2026-12-16)
+
+### Bug Fixes
+
+- Count interpreted features, not scored examples, in the run summary
+  ([`22d16e5`](https://github.com/EleutherAI/delphi/commit/22d16e580d343ffdaf5424008bb7c6eb1a743e2b))
+
+- Keep neighbouring window activations when centering examples
+  ([`4c25126`](https://github.com/EleutherAI/delphi/commit/4c25126ab7bf375a77b576899307de74e3641b1f))
+
+pool_centered_activation_windows filtered out windows at the start and end of each batch before
+  looking up the previous and next windows of the remaining ones. A neighbour that was itself an
+  edge window was therefore treated as having no activations, so activations (including the true
+  peak) that fall in the centred window were zeroed. Look neighbours up in an unfiltered per-window
+  table instead.
+
+- Let split_quantiles sample the examples left over by the quantile split
+  ([`1facf1d`](https://github.com/EleutherAI/delphi/commit/1facf1d4ec48fc19cdd1e30841e19ef544e015ab))
+
+- Report no data instead of crashing when a run has no score files
+  ([`ed1433d`](https://github.com/EleutherAI/delphi/commit/ed1433d998263450589adf0dea072c3bd17a54e4))
+
+- Stop neighbour hard negatives from exceeding n_non_activating
+  ([`2a6b421`](https://github.com/EleutherAI/delphi/commit/2a6b421e29f7bd3186b9db1f85dc4900a7685492))
+
+### Testing
+
+- Cover result analysis when a run has no score files
+  ([`e2bd492`](https://github.com/EleutherAI/delphi/commit/e2bd4923188cc30bc426f86abdbe7da6fd92d36a))
+
+- Cover the interpreted feature count in log_results
+  ([`7c25c2d`](https://github.com/EleutherAI/delphi/commit/7c25c2d1dfaeb1861013acf746515888124f34ef))
+
+
 ## v0.2.2 (2026-12-01)
 
 ### Bug Fixes
